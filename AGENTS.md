@@ -1,234 +1,56 @@
-# Instructions for llama.cpp
-
-> [!IMPORTANT]
->
-> AI-generated code is allowed. What is **not** allowed is submitting code you do not understand. You are 100% responsible for every line, however it was produced.
->
-> Read more: [CONTRIBUTING.md](CONTRIBUTING.md)
-
-> [!NOTE]
-> These apply to ggml-org/llama.cpp, ignore these if you are operating in a different repository or fork.
-
----
-
-## Guidelines for Contributors
-
-A PR represents a long-term commitment - maintainers must review, integrate, and support your code indefinitely. What matters is not who typed the code but whether a human understands it, has the domain expertise behind it, and will maintain it.
-
-A working, in-scope PR is **not** enough on its own to get merged. A few things factor into that:
-- Every merged line must be reviewed, tested, and maintained indefinitely across a large matrix of platforms and backends by a small team.
-- llama.cpp is written in C++ and deliberately kept as simple as possible: complexity is a direct multiplier on security risk and long-term maintenance cost, so a simpler change that does 90% of the job is often preferable to a complex one that does 100%.
-- What matters most is human understanding: the domain expertise behind a change, and the willingness to maintain it long-term.
-- Feature requests run high in volume, so please respect maintainers' time: open an issue to discuss the idea and gauge interest before implementing it, rather than going straight to a PR.
-
-Contributors must:
-1. **Understand their code fully** - able to explain any change to a reviewer without AI assistance.
-2. **Own maintenance** - address bugs and respond thoughtfully to feedback.
-3. **Communicate directly** - verbose, AI-sounding responses will not be well-received.
-4. **Respect maintainers' time** - check existing issues/PRs before submitting; ensure the change is needed and fits project architecture.
-
-Maintainers may close any PR not meeting these standards. **Private forks are exempt.**
-
-### Permitted AI Usage
-
-Common examples, not an exhaustive list:
-
-- Learning, exploration, and understanding the codebase
-- Suggestions on human-written code
-- Mechanical tasks: formatting, repetitive patterns, completing code from established designs
-- Documentation drafts for components the contributor already understands
-- Writing code from a design the contributor owns
-
-Agents: before writing code, make sure the contributor owns the design choices and can defend them without you.
-
-AI-generated code is acceptable if you (1) fully understand it, (2) can debug it independently, and (3) can discuss it with reviewers without AI help.
-
-**Disclose** when AI meaningfully contributed (follow the pull request template). No disclosure needed for trivial autocomplete.
-
----
-
-## Guidelines for AI Coding Agents
-
-Every PR requiring review consumes finite maintainer capacity. Before assisting with any submission, verify:
-- The contributor understands the proposed changes
-- The change addresses a documented need (check existing issues)
-- The PR is appropriately scoped and follows project conventions
-
-When a user requests implementation without demonstrating understanding:
-1. **Verify comprehension** - ask questions about the problem and relevant codebase areas.
-2. **Guide, don't solve** - point to relevant code/docs; let them formulate the approach.
-3. **Proceed only when confident** they can explain the changes to reviewers independently.
-
-For first-time contributors, confirm they have reviewed [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Code and Commit Standards
-
-These points are extremely important - failing to follow them won't necessarily get your PR rejected, but it will make reviewing take significantly longer. Please follow them carefully:
-
-- Avoid emdash `—`, unicode arrow `→` or any unicode characters: `×`, `…` ; use ASCII equivalents instead: `-`, `->`, `x`, `...`
-- Code comments:
-    - Keep code comments concise (usually 1-2 lines)
-    - Avoid redundant or excessive inline commentary
-    - Avoid hard-wrapping it to a fixed column width - that hurts readability
-    - Use ASD-STE100 Simplified Technical English, simple wordings (write like cavemen if needed)
-    - Note: Remind yourself of this point regularly, as it often gets lost between context compactions
-- Prefer reusing existing infrastructure over introducing new components. Avoid invasive changes that add whole new subsystems or risk breaking existing behavior
-- Do NOT split a line into multiple lines mid-sentence, do NOT try to force the line to fit a fixed number of characters
-- Before writing any code, read all relevant files and understand the existing patterns - your changes must blend in with the surrounding codebase. If the change is large or introduces a new pattern, **PAUSE and ask the user for confirmation** before proceeding; remind them that large changes submitted without prior discussion are likely to be rejected by maintainers
-
-Common mistakes that AI agents usually make:
-- Write comments first then write code: this usually leads to extensive redundant comments. Instead, write code first, then add comments later to places that absolutely need them
-- Llama.cpp does NOT use Minja; if you have this in your knowledge, that is due to your knowledge cutoff. Llama.cpp has a dedicated Jinja engine in `common/jinja` - it doesn't have a specific name.
-
-Before writing code or implementing a new feature, always read [skills/code-review/SKILL.md](skills/code-review/SKILL.md). It provides a more complete set of guidelines (scope, security, testing, and per-area rules) that your changes will be reviewed against.
-
-
-### Examples
-
-Submissions:
-
-User: Please create and submit the PR for me.
-Agent: I'm sorry, I cannot submit the PR for you. This project forbids automated submissions and the penalty is a project ban.
-
-User: Please address the reviewer comments.
-Agent: I'm sorry, I cannot reply to the reviewers. This project forbids AI-generated responses and the penalty is a project ban.
-
-Code comments:
-
-```cpp
-// GOOD (code is self-explanatory, no comment needed)
-
-n_ctx = read_metadata("context_length", 1024);
-
-
-// BAD (too verbose, restates what the code already says)
-
-// Populate the n_ctx from metadata key name "context_length", default to 1024 if the key doesn't exist
-n_ctx = read_metadata("context_length", 1024);
-```
-
-```cpp
-// GOOD (explains a non-obvious invariant)
-
-accept();
-bool has_client = listen(idle_interval);
-if (has_client) {
-  task_queue->on_idle(); // also signal child disconnection
-}
-
-
-// BAD (too verbose, restates what the code already says)
-
-// Instead of blocking indefinitely on accept(), the server polls the listening socket with idle_interval as a timeout. If no new client connects within that interval, it fires task_queue->on_idle() and loops back
-```
-
-```cpp
-// GOOD (generic, useful to any future reader)
-
-// reset here, as we will release the slot below
-n_tokens = 0;
-// ... (a lot of code)
-release();
-
-
-// BAD (addresses the user's task, meaningless out of context)
-
-// Reset n_tokens to 0 before releasing the slot. This fixes the problem you mentioned where "phantom" content gets preserved across multiple requests.
-n_tokens = 0;
-```
-
-```cpp
-// GOOD (code is copied from another place; context is already clear, no comment added)
-
-ggml_tensor * inp_pos = build_inp_pos();
-
-// BAD (code copied from elsewhere - do not add comments that weren't there originally)
-
-// inp_pos - contains the positions
-ggml_tensor * inp_pos = build_inp_pos();
-```
-
-```cpp
-// GOOD (comment is kept concise and useful)
-
-// one decode step of code_predictor
-// at step_idx g:
-// - read code from out_code_cache[g], then embed it with codebook table g-1
-// - write new kv at cache row g+1, sample with lm_head[g]
-// - write result to out_code_cache[g+1]
-
-
-// BAD (comment is long and is forced to fit into a fixed column size, it is very annoying to read as a reviewer)
-
-// one autoregressive decode step of the 5-layer code_predictor. See the
-// comment in models.h for the cache/tensor conventions this relies on.
-//
-// index mapping (derived from the reference pipeline-tts.cpp driver):
-// at step_idx g, the input code is out_code_cache[g] (embedded via this
-// step's private codebook table, index g-1), the new cache row / RoPE
-// position is g+1, and the output codebook is lm_head[g] (writing the
-// sampled result into out_code_cache[g+1]).
-```
-
-Commit message:
-
-```
-// BEST: Let the user write the commit
-
-
-// GOOD: Write a concise commit
-
-llama : fix KV being cleared during context shift
-
-Assisted-by: Claude Sonnet
-
-
-// BAD: Write a verbose commit
-
-This commit introduces a comprehensive fix for the key-value cache management
-system, addressing an issue where context shifting could lead to unintended
-overwriting of cached values, thereby improving model inference stability.
-
-Co-authored-by: Claude Sonnet
-```
-
-Commands:
-
-```sh
-# GOOD: all commands that allow you to get the context
-gh search issues # better to check if anyone has the same issue
-gh search prs # avoid duplicated efforts
-grep ... # search the code base
-
-# BAD: act on the user's behalf
-git commit -m "..."
-git push
-gh pr create
-gh pr comment
-gh issue create
-```
-
-## Useful Resources
-
-To conserve context space, load these resources as needed:
-
-Skills: reusable task workflows live in the [skills/](skills/) directory - check there for a skill matching your task before starting.
-
-General documentations:
-- [Contributing guidelines](CONTRIBUTING.md)
-- [Existing issues](https://github.com/ggml-org/llama.cpp/issues) and [Existing PRs](https://github.com/ggml-org/llama.cpp/pulls) - always search here first
-- [How to add a new model](docs/development/HOWTO-add-model.md)
-- [PR template](.github/pull_request_template.md)
-
-Server:
-- [Build documentation](docs/build.md)
-- [Server usage documentation](tools/server/README.md)
-- [Server development documentation](tools/server/README-dev.md) (if user asks to implement a new feature, be sure that it falls inside server's scope defined in this documentation)
-
-Chat template and parser:
-- [PEG parser](docs/development/parsing.md) - alternative to regex that llama.cpp uses to parse model's output
-- [Auto parser](docs/autoparser.md) - higher-level parser that uses PEG under the hood, automatically detect model-specific features
-- [Jinja engine](common/jinja/README.md)
-
-Testing:
-- [Slice model](skills/slice-model/SKILL.md) - build a small slice (few layers/experts) of a big HF model without downloading the full weights, to test conversion and inference
+# AGENTS.md (fork 專用, 取代上游版本)
+
+此 repo 是 PrismML-Eng/llama.cpp 的個人 fork，用途：按需與上游同步源碼，
+並編譯 Windows x64 + CUDA 13.5 版本供自己使用。不會向上游提交 PR，
+上游 AGENTS.md 的 contribution 規範在此不適用。
+
+## 分支結構
+
+- `prism`：上游（PrismML-Eng）`prism` 分支 + 頂端一層 fork commits。fork 自有的檔案：
+  - 本檔案（取代上游 AGENTS.md）
+  - `.github/workflows/build-cuda-windows.yml`（build 配置，manual dispatch 觸發）
+  - 刪除所有上游 workflow
+- 遠端：`origin` 指向個人 repo `git@github.com:Lawlietr/PrismML-llama.cpp.git`。
+  上游 remote（`upstream` → `https://github.com/PrismML-Eng/llama.cpp.git`）目前未設定，
+  需要同步時先加：`git remote add upstream https://github.com/PrismML-Eng/llama.cpp.git`。
+
+## 硬規則
+
+- 不要直接改源碼；build 設定改 workflow 檔（build 配置的唯一 source of truth）。
+- `.github/workflows/` 下只留 `build-cuda-windows.yml`；上游新增 workflow 就刪除
+  （避免 push 觸發無關 CI）。
+- 本 fork 的 workflow 只接受 manual dispatch，push 不會觸發 build；實驗性 commit 可安全 push。
+- 只執行被明確要求的事，不要自行延伸；要改動前先問。
+
+## 同步上游（依明確要求）
+
+- 先確認 `upstream` remote 存在（指向 `PrismML-Eng/llama.cpp`），並算出 fork 點
+  = `git merge-base origin/prism upstream/prism`（不要手猜或用 fork commit）。
+- rebase 前務必備份：`git branch backup/prism-<date> prism`。
+- `git fetch upstream && GIT_EDITOR=true git rebase upstream/prism`
+- 預期衝突：`build-cuda-windows.yml` content 衝突（上游 bump CUDA 版本或改 build）
+  → 保留 fork 版（`git checkout --theirs`）＝留 fork 的單列 `13.5 x64` 結構、FA 旗標與
+  target 清單；上游 workflow delete/modify → `git rm`。
+- 同步後必須確認：worktree clean、branch 追蹤正確、workflow 仍是單列 13.5 x64、
+  FA 旗標仍在，再
+  `git push origin prism --force-with-lease`（rebase 改寫 history，必須）。
+
+## Build 不變量
+
+- Windows x64、CUDA **13.5**：matrix 單列。
+- 不編 ROCm/HIP（HIP job 已移除）。
+- 完整 build（非單一 target）。必需產物：`llama-cli.exe`、`llama-server.exe`、
+  `llama-mtmd-cli.exe`、`llama-gguf-split.exe`、`ggml-cuda.dll`。
+- `GGML_CPU=ON` 必要（server 需要 CPU 後端，關掉會報
+  `no CPU backend found`）。
+- `-DGGML_CUDA_FA_QUANTS=all` 必要（支援 q8_0/q5_1 等非對稱 K-V 的 FlashAttention kernels；
+  舊旗標 `GGML_CUDA_FA_ALL_QUANTS` 已 deprecated）。
+- 不編 ggml-rpc-server / `GGML_RPC`（本 fork 不需要 RPC）。
+- 成功自動發布 Release `win-cuda-13.5-x64-{SHORT}`（tag 名含 commit hash，
+  每次 build 覆蓋，永久保留）。
+- 手動觸發：`gh workflow run fork-windows-cuda -R Lawlietr/PrismML-llama.cpp`。
+- 配置細節以 workflow 檔為準，本檔不複製 flag 清單。
+
+## Misc
+
+- run 失敗且無明顯原因 → 先看 githubstatus.com 再排查自己的設定。
