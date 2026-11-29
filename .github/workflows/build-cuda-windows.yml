@@ -80,10 +80,11 @@ jobs:
         id: pack_artifacts
         shell: cmd
         run: |
-          :: ggml-cuda.dll dynamically links cublas64_13.dll (cudart is statically linked).
-          :: Ship the runtime DLL from the same toolkit the build used, so the release zip
-          :: runs on machines that don't have the CUDA toolkit installed.
+          :: ggml-cuda.dll dynamically links cublas64_13.dll, which in turn links cublasLt64_13.dll
+          :: (cudart is statically linked). Ship both runtime DLLs from the same toolkit the build
+          :: used, so the release zip runs on machines that don't have the CUDA toolkit installed.
           copy "%CUDA_PATH%\bin\cublas64_13.dll" ".\build\bin\Release\" /Y || exit /B 1
+          copy "%CUDA_PATH%\bin\cublasLt64_13.dll" ".\build\bin\Release\" /Y || exit /B 1
           7z a -snl llama-bin-win-cuda-${{ matrix.cuda }}-${{ matrix.arch }}.zip .\build\bin\Release\*.exe .\build\bin\Release\*.dll
 
       - name: Upload artifacts
