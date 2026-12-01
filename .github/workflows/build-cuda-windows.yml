@@ -26,7 +26,7 @@ jobs:
         include:
           - cuda: '13.5'
             arch: x64
-            cuda_arch: '75,86'
+            cuda_arch: '75;86'
             label: 'sm75+sm86 (Turing/Ampere, e.g. RTX 2070 / 3080 / 3080Ti)'
 
     steps:
