@@ -26,6 +26,8 @@ jobs:
         include:
           - cuda: '13.5'
             arch: x64
+            cuda_arch: '75,86'
+            label: 'sm75+sm86 (Turing/Ampere, e.g. RTX 2070 / 3080 / 3080Ti)'
 
     steps:
       - name: Clone
@@ -63,6 +65,7 @@ jobs:
             -DGGML_CPU=ON ^
             -DGGML_CUDA=ON ^
             -DGGML_CUDA_FA_QUANTS=all ^
+            -DCMAKE_CUDA_ARCHITECTURES=${{ matrix.cuda_arch }} ^
             -DLLAMA_BUILD_BORINGSSL=ON
           set /A NINJA_JOBS=%NUMBER_OF_PROCESSORS%-1
           cmake --build build --config Release -j %NINJA_JOBS% --target llama-cli llama-server llama-mtmd-cli llama-gguf-split
@@ -98,5 +101,6 @@ jobs:
         with:
           tag_name: win-cuda-${{ matrix.cuda }}-${{ matrix.arch }}-${{ steps.commit.outputs.SHORT }}
           name: ${{ matrix.cuda }}-${{ matrix.arch }} (${{ steps.commit.outputs.SHORT }} ${{ steps.commit.outputs.DATE }})
+          body: "Target GPU architectures: ${{ matrix.label }}"
           fail_on_unprotected_branch: false
           files: llama-bin-win-cuda-${{ matrix.cuda }}-${{ matrix.arch }}.zip
